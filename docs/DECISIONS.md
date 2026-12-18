@@ -116,3 +116,31 @@
 - CI menjalankan `pnpm lint` dan `pnpm test` (unit/komponen) tanpa service database; e2e & `verify:events`
   dijalankan lokal karena memerlukan PostgreSQL + MongoDB.
 
+## 10. Poin opsional (nilai tambah)
+
+**Performa / skalabilitas — sebagian, menyatu dengan implementasi inti**
+- GIN trigram index pada `tasks.title` & `tasks.description` untuk `ILIKE %kata%`; index MongoDB
+  `eventId` (unik), `{ eventName, occurredAt }`, `{ userId, occurredAt }`, `{ occurredAt }`.
+- Satu round-trip per request: `$transaction([count, findMany])` untuk list task, `$facet` untuk
+  `GET /events/stats`, `bulkWrite` + `$setOnInsert` untuk ingest batch.
+- Frontend: TanStack Query `staleTime` 30 dtk (global) / 5 mnt (daftar user), `keepPreviousData` saat
+  ganti filter/halaman, invalidasi selektif per key; antrean analytics di-batch 20 event / 2 dtk + `sendBeacon`.
+- Sengaja tidak dibuat (trade-off waktu): cache Redis, cursor pagination, virtualisasi tabel.
+
+**Keamanan tambahan — sudah ada**
+- `helmet`, CORS whitelist via env, validasi env fail-fast, `ValidationPipe` (`whitelist` +
+  `forbidNonWhitelisted`) sehingga field asing ditolak.
+- Rate limit: global 300/menit; register 10/menit, login 20/menit, refresh 60/menit (`@Throttle`).
+- Cookie `httpOnly` + `SameSite=Lax`; refresh token di-hash SHA-256, rotasi + deteksi reuse (token lama
+  dipakai ulang → 401); bcrypt dummy hash agar timing login tidak membocorkan keberadaan email; pesan
+  error generik; `ipHash` (SHA-256 + salt) alih-alih IP mentah; filter error tidak membocorkan stack.
+- Guard memuat user dari DB tiap request → penonaktifan akun / perubahan role berlaku seketika.
+- Sengaja tidak dibuat: CSRF token eksplisit (mitigasi: `SameSite=Lax` + body JSON), CSP aktif
+  (dimatikan agar Swagger UI jalan), 2FA.
+
+**PHP (Laravel) / legacy system — tidak dikerjakan.** Stack yang diminta adalah Next.js + NestJS dan
+waktu 4–6 jam difokuskan pada kualitas deliverable inti (auth, RBAC, task, komentar, event tracking,
+test, dokumentasi). Familiaritas PHP tidak dapat ditunjukkan lewat kode di repo ini.
+
+**Vue.js / Angular — tidak dikerjakan.** Alasan sama; frontend memakai Next.js 15 sesuai brief.
+
