@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { Providers } from '@/components/providers';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -7,14 +8,12 @@ export const metadata: Metadata = {
   description: 'Technical test — task management platform with event tracking',
 };
 
-/**
- * Root layout.
- * TODO(phase-4): bungkus children dengan QueryProvider (TanStack Query).
- */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="id">
+      <body>
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }
