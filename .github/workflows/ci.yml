@@ -1,7 +1,11 @@
 name: CI
 
-# Skeleton — trigger otomatis (push/PR) diaktifkan di Fase 6 setelah seluruh script lint/test stabil.
+# Lint + unit/component test untuk seluruh workspace (tanpa service database).
+# E2E API (butuh PostgreSQL + MongoDB) dijalankan lokal: pnpm --filter @task-platform/api test:e2e
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -17,5 +21,6 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @task-platform/shared build
       - run: pnpm lint
       - run: pnpm test

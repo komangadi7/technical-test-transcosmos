@@ -11,11 +11,12 @@
     "dev:api": "pnpm --filter @task-platform/api dev",
     "dev:web": "pnpm --filter @task-platform/web dev",
     "build": "pnpm -r build",
-    "lint": "pnpm -r lint",
-    "test": "pnpm -r test",
+    "lint": "pnpm --filter @task-platform/shared build && pnpm -r lint",
+    "test": "pnpm --filter @task-platform/shared build && pnpm -r test",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @task-platform/api prisma:migrate",
+    "db:deploy": "pnpm --filter @task-platform/api prisma:deploy",
     "db:seed": "pnpm --filter @task-platform/api prisma:seed",
     "verify:events": "node scripts/verify-events.mjs"
   }
