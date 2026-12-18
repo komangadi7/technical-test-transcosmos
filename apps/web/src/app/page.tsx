@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 
 /**
  * Halaman root — arahkan ke /dashboard.
- * TODO(phase-4): redirect ke /login bila belum ada sesi.
+ * Bila belum ada sesi, layout (app) yang akan redirect ke /login (lihat useRequireAuth).
  */
 export default function HomePage() {
   redirect('/dashboard');
