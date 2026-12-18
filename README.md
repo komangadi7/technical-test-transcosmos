@@ -32,8 +32,8 @@ scripts/        verify-events.mjs — skrip verifikasi event tracking
 ## Roadmap implementasi
 
 - [x] Fase 0 — scaffold, Docker Compose (PostgreSQL 55432, MongoDB 27018), Prisma schema, shared package
-- [ ] Fase 1 — migration + seed data, koneksi Mongoose
-- [ ] Fase 2 — auth (register/login/refresh/logout), RBAC guard, users, tasks CRUD + query, comments, events API, Swagger
+- [x] Fase 1 — migration `init` + index trigram judul task, seed data (4 user demo, 15 task, 5 komentar)
+- [ ] Fase 2 — koneksi Mongoose, auth (register/login/refresh/logout), RBAC guard, users, tasks CRUD + query, comments, events API, Swagger
 - [ ] Fase 3 — test backend (unit + e2e)
 - [ ] Fase 4 — frontend: auth pages, protected layout, tasks UI, komentar, analytics lib, Event Explorer
 - [ ] Fase 5 — test frontend + `pnpm verify:events`
@@ -46,7 +46,7 @@ pnpm install
 docker compose up -d          # PostgreSQL :55432, MongoDB :27018
 Copy-Item apps/api/.env.example apps/api/.env
 Copy-Item apps/web/.env.example apps/web/.env
-pnpm db:migrate
+pnpm --filter @task-platform/api exec prisma migrate deploy   # atau: pnpm db:migrate
 pnpm db:seed
 pnpm dev                      # api :4000, web :3000
 ```
@@ -54,6 +54,9 @@ pnpm dev                      # api :4000, web :3000
 - Web: http://localhost:3000
 - API: http://localhost:4000/api
 - Swagger: http://localhost:4000/api/docs
+
+Akun demo (semua password `Password123!`): `admin@taskplatform.test`, `manager@taskplatform.test`,
+`member@taskplatform.test`, `member2@taskplatform.test`.
 
 ## Test & verifikasi
 
