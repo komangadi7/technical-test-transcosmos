@@ -1,7 +1,8 @@
 name: CI
 
-# Lint + unit/component test untuk seluruh workspace (tanpa service database).
-# E2E API (butuh PostgreSQL + MongoDB) dijalankan lokal: pnpm --filter @task-platform/api test:e2e
+# Job `checks`: lint + unit/component test seluruh workspace (tanpa service database).
+# Job `e2e`: test e2e API terhadap PostgreSQL + MongoDB nyata (service container).
+# `pnpm verify:events` tetap dijalankan lokal karena membutuhkan API yang listening.
 on:
   push:
     branches: [main]
@@ -29,3 +30,60 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/task_platform
       - run: pnpm lint
       - run: pnpm test
+
+  e2e:
+    name: E2E API
+    runs-on: ubuntu-latest
+    needs: checks
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: taskapp
+          POSTGRES_PASSWORD: taskapp
+          POSTGRES_DB: task_platform
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U taskapp -d task_platform"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://taskapp:taskapp@localhost:5432/task_platform?schema=public
+      MONGO_URI: mongodb://localhost:27017/task_platform_events
+      JWT_ACCESS_SECRET: ci-access-secret-16chars
+      JWT_ACCESS_TTL: 15m
+      JWT_REFRESH_SECRET: ci-refresh-secret-16chars
+      JWT_REFRESH_TTL: 7d
+      COOKIE_SECURE: 'false'
+      CORS_ORIGIN: http://localhost:3000
+      EVENT_IP_HASH_SALT: ci-ip-salt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @task-platform/shared build
+      # Terapkan migrasi (termasuk extension pg_trgm) sekaligus generate Prisma client.
+      - name: Prisma migrate deploy
+        run: pnpm --filter @task-platform/api prisma:deploy
+      # Satu skenario e2e login sebagai akun demo admin@taskplatform.test.
+      - name: Seed database
+        run: pnpm --filter @task-platform/api prisma:seed
+      - run: pnpm --filter @task-platform/api test:e2e

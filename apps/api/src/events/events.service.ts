@@ -46,6 +46,14 @@ export interface EventStats {
   byDay: { date: string; count: number }[];
 }
 
+/** TTL cache in-memory agregasi stats (ms). */
+export const STATS_CACHE_TTL_MS = 30_000;
+
+interface StatsCacheEntry {
+  expiresAt: number;
+  data: EventStats;
+}
+
 /** Dokumen yang akan di-insert ke MongoDB. */
 interface EventInsert {
   eventId: string;
@@ -106,6 +114,9 @@ export const clampOccurredAt = (occurredAt: string | undefined, serverNow: Date)
 
 @Injectable()
 export class EventsService {
+  /** Cache agregat stats per filter; dikosongkan setiap ada event baru yang tersimpan. */
+  private readonly statsCache = new Map<string, StatsCacheEntry>();
+
   constructor(
     @InjectModel(Event.name) private readonly eventModel: Model<Event>,
     private readonly configService: ConfigService,
@@ -163,6 +174,9 @@ export class EventsService {
       { ordered: false },
     );
 
+    // Hanya event yang benar-benar baru yang mengubah agregat; duplikat tidak perlu invalidasi.
+    if (result.upsertedCount > 0) this.statsCache.clear();
+
     return { accepted: result.upsertedCount, duplicates: docs.length - result.upsertedCount, rejected };
   }
 
@@ -189,9 +203,16 @@ export class EventsService {
     );
   }
 
-  /** Ringkasan agregat memakai `$facet`: per nama event, per hari (occurredAt), total & unique user. */
+  /**
+   * Ringkasan agregat memakai `$facet`: per nama event, per hari (occurredAt), total & unique user.
+   * Hasil di-cache in-memory per filter selama {@link STATS_CACHE_TTL_MS}; cache dikosongkan
+   * saat ingest menyimpan event baru. Asumsi: satu instance API (skala horizontal → ganti Redis).
+   */
   async stats(query: QueryEventsDto): Promise<EventStats> {
     const filter = buildEventFilter(query);
+    const cacheKey = JSON.stringify(filter);
+    const cached = this.statsCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) return cached.data;
 
     const [result] = await this.eventModel.aggregate<{
       byName: { _id: string; count: number }[];
@@ -220,7 +241,7 @@ export class EventsService {
     ]);
 
     const totals = result?.totals?.[0];
-    return {
+    const stats: EventStats = {
       total: totals?.total ?? 0,
       uniqueUsers: (totals?.users ?? []).filter(
         (id): id is string => typeof id === 'string' && id.length > 0,
@@ -228,6 +249,9 @@ export class EventsService {
       byName: (result?.byName ?? []).map((row) => ({ eventName: row._id, count: row.count })),
       byDay: (result?.byDay ?? []).map((row) => ({ date: row._id, count: row.count })),
     };
+
+    this.statsCache.set(cacheKey, { expiresAt: Date.now() + STATS_CACHE_TTL_MS, data: stats });
+    return stats;
   }
 
   private hashIp(ip: string | undefined): string | null {

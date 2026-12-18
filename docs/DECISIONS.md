@@ -113,8 +113,9 @@
 - Tidak ada fitur lupa password, verifikasi email, atau upload lampiran.
 - Rate limiter in-memory per proses (bukan Redis) — cukup untuk single instance.
 - Swagger hanya dokumentasi (tanpa codegen); contoh response lengkap ada di `docs/API.md`.
-- CI menjalankan `pnpm lint` dan `pnpm test` (unit/komponen) tanpa service database; e2e & `verify:events`
-  dijalankan lokal karena memerlukan PostgreSQL + MongoDB.
+- CI (`.github/workflows/ci.yml`) punya dua job: `checks` (lint + unit/komponen, tanpa database) dan
+  `e2e` (service container PostgreSQL 16 + MongoDB 7 → `prisma:deploy` → `prisma:seed` → 44 test e2e API).
+  `pnpm verify:events` tetap lokal karena membutuhkan API yang sedang listening.
 
 ## 10. Poin opsional (nilai tambah)
 
@@ -123,9 +124,12 @@
   `eventId` (unik), `{ eventName, occurredAt }`, `{ userId, occurredAt }`, `{ occurredAt }`.
 - Satu round-trip per request: `$transaction([count, findMany])` untuk list task, `$facet` untuk
   `GET /events/stats`, `bulkWrite` + `$setOnInsert` untuk ingest batch.
+- Cache in-memory 30 dtk untuk `GET /events/stats` per filter (`EventsService.statsCache`, key = filter
+  JSON); dikosongkan saat ingest menyimpan event baru, tidak saat duplikat. Asumsi satu instance API.
 - Frontend: TanStack Query `staleTime` 30 dtk (global) / 5 mnt (daftar user), `keepPreviousData` saat
   ganti filter/halaman, invalidasi selektif per key; antrean analytics di-batch 20 event / 2 dtk + `sendBeacon`.
-- Sengaja tidak dibuat (trade-off waktu): cache Redis, cursor pagination, virtualisasi tabel.
+- Sengaja tidak dibuat (trade-off waktu): cache Redis (stats & rate limiter masih in-memory per proses),
+  cursor pagination, virtualisasi tabel.
 
 **Keamanan tambahan — sudah ada**
 - `helmet`, CORS whitelist via env, validasi env fail-fast, `ValidationPipe` (`whitelist` +

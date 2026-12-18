@@ -128,7 +128,7 @@ Bentuk `Task`:
 | ------ | --------------- | ----- | ------ | ---------- |
 | POST   | `/events`       | auth  | 202 | Ingest single atau batch → `{ accepted, duplicates, rejected }` |
 | GET    | `/events`       | ADMIN | 200 | `{ data: Event[], meta }` filter `eventName, userId, from, to, page, limit` |
-| GET    | `/events/stats` | ADMIN | 200 | `{ data: { total, uniqueUsers, byName, byDay } }` (filter sama, tanpa pagination) |
+| GET    | `/events/stats` | ADMIN | 200 | `{ data: { total, uniqueUsers, byName, byDay } }` (filter sama, tanpa pagination). Di-cache in-memory 30 dtk per filter; cache dikosongkan saat event baru tersimpan |
 
 `POST /events` — bentuk single:
 

@@ -99,6 +99,7 @@ Alur di frontend (`apps/web/src/lib/analytics.ts`):
    (`pagehide`/`visibilitychange`) memakai `navigator.sendBeacon`.
 3. `POST /api/events` memvalidasi nama terhadap whitelist, mengambil `userId` dari sesi (bukan body),
    meng-clamp `occurredAt` ke waktu server, meng-hash IP, dan menyimpan idempoten berdasarkan `eventId`.
+   `GET /api/events/stats` di-cache in-memory 30 detik per filter dan diinvalidasi saat event baru tersimpan.
 
 Verifikasi 4 lapis:
 
@@ -129,6 +130,8 @@ Catatan e2e:
 - Data test memakai email unik `*@e2e.taskplatform.test` dan dihapus di `afterAll`. Akun demo seed
   diperlukan untuk satu skenario (menonaktifkan akun), jadi jalankan `pnpm db:seed` lebih dulu.
 - Test e2e berjalan terhadap database pengembangan yang sama (tidak ada database test terpisah).
+- Job CI `e2e` (`.github/workflows/ci.yml`) menjalankan alur ini otomatis: service container PostgreSQL 16
+  + MongoDB 7 → `prisma:deploy` → `prisma:seed` → `test:e2e`. `pnpm verify:events` tetap lokal.
 
 ## Dokumentasi lanjutan
 
