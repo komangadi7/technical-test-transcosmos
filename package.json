@@ -1,0 +1,22 @@
+{
+  "name": "technical-test-transcosmos",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.2",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @task-platform/shared build && pnpm --parallel --filter @task-platform/api --filter @task-platform/web dev",
+    "dev:api": "pnpm --filter @task-platform/api dev",
+    "dev:web": "pnpm --filter @task-platform/web dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @task-platform/api prisma:migrate",
+    "db:seed": "pnpm --filter @task-platform/api prisma:seed",
+    "verify:events": "node scripts/verify-events.mjs"
+  }
+}
