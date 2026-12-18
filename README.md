@@ -52,7 +52,7 @@ pnpm install
 pnpm db:up                                                        # PostgreSQL :55432, MongoDB :27018
 Copy-Item apps/api/.env.example apps/api/.env
 Copy-Item apps/web/.env.example apps/web/.env
-pnpm db:deploy                                                    # prisma migrate deploy (3 migration)
+pnpm db:deploy                                                    # prisma migrate deploy (3 migration) + prisma generate
 pnpm db:seed                                                      # 4 user demo, 15 task (1 soft-deleted), 5 komentar
 pnpm dev                                                          # api :4000, web :3000
 ```

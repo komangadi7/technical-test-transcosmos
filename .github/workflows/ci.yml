@@ -22,5 +22,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @task-platform/shared build
+      # Tipe @prisma/client hanya ada setelah generate; generate tidak butuh koneksi DB.
+      - name: Generate Prisma client
+        run: pnpm --filter @task-platform/api exec prisma generate
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/task_platform
       - run: pnpm lint
       - run: pnpm test
