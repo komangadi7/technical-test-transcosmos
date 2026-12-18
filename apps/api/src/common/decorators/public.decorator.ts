@@ -1,3 +1,6 @@
-// TODO: implement - apps/api/src/common/decorators/public.decorator.ts
+import { SetMetadata } from '@nestjs/common';
 
-export {};
+export const IS_PUBLIC_KEY = 'isPublic';
+
+/** Tandai route/controller agar melewati JwtAuthGuard global. */
+export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);

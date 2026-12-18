@@ -1,3 +1,10 @@
-// TODO: implement - apps/api/src/prisma/prisma.module.ts
+import { Global, Module } from '@nestjs/common';
+import { PrismaService } from './prisma.service';
 
-export {};
+/** Global agar service lain (auth, tasks, comments, guard) tidak perlu import berulang. */
+@Global()
+@Module({
+  providers: [PrismaService],
+  exports: [PrismaService],
+})
+export class PrismaModule {}

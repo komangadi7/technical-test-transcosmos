@@ -1,3 +1,4 @@
-// TODO: implement - apps/api/src/comments/dto/update-comment.dto.ts
+import { PartialType } from '@nestjs/swagger';
+import { CreateCommentDto } from './create-comment.dto';
 
-export {};
+export class UpdateCommentDto extends PartialType(CreateCommentDto) {}

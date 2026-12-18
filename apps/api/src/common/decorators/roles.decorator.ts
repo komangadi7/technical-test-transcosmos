@@ -1,3 +1,7 @@
-// TODO: implement - apps/api/src/common/decorators/roles.decorator.ts
+import { SetMetadata } from '@nestjs/common';
+import { Role } from '@prisma/client';
 
-export {};
+export const ROLES_KEY = 'roles';
+
+/** Batasi route hanya untuk role tertentu (dievaluasi RolesGuard). */
+export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
